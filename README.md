@@ -4,72 +4,65 @@
 
 [中文版文档](README-CN.md)
 
-[Chrono Divide](https://chronodivide.com/) is a ground-up rebuild of Red Alert 2 in the browser. It is feature-complete and allows for online skirmish play against other players.
-It also provides [an API to build bots](https://discord.com/channels/771701199812558848/842700851520339988), as there is no built-in AI yet.
+Chrono Divide is a browser implementation of Red Alert 2. This repository contains the bot integrated into the game as a stable, performant opponent for newer players. The project began with the [Chrono Divide bot API playground](https://github.com/chronodivide/game-api-playground/blob/master/README.md).
 
-This repository is one such implementation of a bot. The original template for the bot is available at [game-api-playground](https://github.com/chronodivide/game-api-playground/blob/master/README.md).
+The [bot workspace](packages/chronodivide-bot) contains the published AI. The [driver workspace](packages/chronodivide-bot-driver) runs matches, saves replays, renders debug snapshots and hosts the game tests. See the [agent guide](AGENTS.md) for the code layout and the [roadmap](TODO.md) for planned changes.
 
-## Development State and Future plans
+## Quick start
 
-The developer of Chrono Divide has integrated the bot into the game. Therefore, its intention is to be a stable, performant implementation for newer players to play against, rather than a complex and competitive opponent.
+Use Node 20.19 or newer in the 20.x series for development. Run these commands from the repository root in a POSIX shell.
 
-See `TODO.md` for a granular list of structural changes and feature improvements that are planned for the bot.
-
-Feel free to contribute to the repository, or even fork the repo and build your own version.
-
-## Repository structure
-
-* `packages/chronodivide-bot`: The actual bot logic. This is also published to `@supalosa/chronodivide-bot` and used by the live Chrono Divide game.
-* `packages/chronodivide-bot-driver`: A project that runs the bot and will soon provide debug visualisation capability (since the bot will normally run in headless mode).
-
-## Quick start instructions
-
-Node 20 is required by the Chrono Divide API. However, publishing is done on Node 24 or above.
-
-From the **root** directory:
 ```sh
-npm install
-npm run watch # will monitor and recompile upon any changes to the bot or driver
+npm ci
+npm run build
 ```
 
-Then, in another terminal, from the **`packages/chronodivide-bot-driver`** directory:
+Use `npm run watch` during development so the driver picks up changes to the compiled bot.
+
+### Run an offline match
+
+Set `MIX_DIR` to your Red Alert 2 game directory. This example uses `~/ra2-game-files`.
+
+```sh
+export MIX_DIR="$HOME/ra2-game-files"
+mkdir -p packages/chronodivide-bot-driver/debug
+npm start -w @supalosa/chronodivide-bot-driver
 ```
-# for example
-export GAMEPATH="C:\Origin\Command and Conquer Red Alert II"
 
-npx cross-env MIX_DIR="${GAMEPATH}" npm start
+You can also set `MIX_DIR` to an absolute path in `packages/chronodivide-bot-driver/.env`. Leave `ONLINE_MATCH` unset for offline play.
+
+The default match uses two bots on `mp06t2.map`. The driver writes a `.rpl` file in its workspace and PNG heatmaps in `debug/`. Import the replay into the [game client](https://game.chronodivide.com/). Change the map, countries or visualisation options in the [driver entry point](packages/chronodivide-bot-driver/src/index.ts) and rebuild to apply them.
+
+To run the driver with only the bundled assets, extract the archive as shown below, set `mapName` to `simple-1v1-no-preview.map` in the driver entry point, and run `npm run build`. With the debug directory created, launch from the repository root using the driver-relative data path.
+
+```sh
+MIX_DIR=./data npm start -w @supalosa/chronodivide-bot-driver
 ```
 
-This will create a replay (`.rpl`) file that can be [imported into the live game](https://game.chronodivide.com/).
+### Run the game tests
 
-You can modify `index.ts` to configure the match. You will most likely want to look at the line with `const mapName = "..."` to change the map, or the `const offlineSettingsXXX` to change the bot countries.
+Extract the bundled files directly into the driver's data directory. The tests always load that directory, including when you have a separate game installation.
 
+```sh
+unzip -nq packages/chronodivide-bot-driver/data/headless-mix.zip -d packages/chronodivide-bot-driver/data
+npm test -w @supalosa/chronodivide-bot-driver -- --run
+```
 
 ## Playing against the bot
 
-Currently, playing against this bot **is only possible for developers**, because it requires you to run this repository from source. Follow these steps to set up online play.
+To host an online match with your own build, complete the offline setup above and configure the driver.
 
-### Initial set up steps (one time only)
+1. Create separate bot and human accounts in the [official client](https://game.chronodivide.com/).
+2. Add the fields from the [environment template](packages/chronodivide-bot-driver/.env.template) to the driver's local `.env`. Set `ONLINE_BOT_NAME` and `ONLINE_BOT_PASSWORD` for the bot and `PLAYER_NAME` for the human account.
+3. Use the server and client URLs from the template or set them for the region where the accounts are registered.
 
-From the `packages/chronodivide-bot-driver` directory:
-
-1. Create a Chronodivide account for your **bot** using the official client at [https://game.chronodivide.com].
-2. If you don't already have a Chronodivide account, also create one for **you** as the player.
-3. Copy `.env.template` to `.env`. The `.env` file is not checked into the repo.
-4. Set the value of `ONLINE_BOT_NAME` to the username of the bot from step 1.
-5. Set the value of `ONLINE_BOT_PASSWORD` to the password from step 1.
-6. Set the value of `PLAYER_NAME` to the human's account name.
-7. (Optional) Change `SERVER_URL` if you want to connect to another server. The Chronodivide accounts from step 1 and 2 need to be present on that server.
-
-### Running the bot and connecting to the game
-
-Start the bot with `ONLINE_MATCH=1`. For example:
+Start the match from the repository root.
 
 ```sh
-ONLINE_MATCH=1 npx cross-env MIX_DIR="${GAMEPATH}" npm --node-options="${NODE_OPTIONS} --inspect" start
+ONLINE_MATCH=1 npm start -w @supalosa/chronodivide-bot-driver
 ```
 
-The bot will connect to the server and should return output like this:
+The driver connects to the server and prints a join link.
 
 ```
 You may use the following link(s) to join, after the game is created:
@@ -85,76 +78,60 @@ Do not hit ENTER too early, as there is a very narrow window for the human to co
 
 ## Debugging
 
-There are many ways to debug the bot.
-
-### Breakpoints
-To run in headless mode with debugging enabled (i.e. being able to set breakpoints), do:
+With game files configured as above, start the compiled driver with the Node inspector from its workspace.
 
 ```sh
-# VSCode will need to be configured with "auto attach" (ctrl-shift-P -> Debug: Toggle Auto Attach) first.
-npx cross-env MIX_DIR="${GAMEPATH}" npm --node-options="${NODE_OPTIONS} --inspect" start
+(cd packages/chronodivide-bot-driver && node --inspect-brk dist/index.js)
 ```
 
-### Action logging
-The CD API also includes a `DEBUG_LOGGING` environment variable to log all actions generated by the bot.
+To log the bot's game actions, run this from the repository root.
 
 ```sh
-DEBUG_LOGGING="action" npx cross-env MIX_DIR="${GAMEPATH}" npm --node-options="${NODE_OPTIONS} --inspect" start
+DEBUG_LOGGING=action npm start -w @supalosa/chronodivide-bot-driver
 ```
 
-### In-replay strings: "global debug text" / "unit debug text"
-We also take advantage of the in-game bot debug functionality provided by CD. These are debug actions that are saved into the replay (by way of `actionsApi.setGlobalDebugText` and `actionsApi.setUnitDebugText`). The bot **must** be configured with `.setDebugMode(true)` to save these actions. When viewing these replays, type the following into the DevTools console **of the game client** (not this project):
-
-```
-r.debug_text = true;
-```
-
-### Snapshot visualisation
-The bot driver code includes a extended version of the bot (`VisualisedBot`) that dumps its state into a PNG file, every X ticks.
-
-```
-new VisualisedBot({
-    outFolder: "debug/", tickInterval: 15 * 30
-}, botName1, Countries.FRANCE, [], true),
-```
-
+Enable `.setDebugMode(true)` on a bot to save its global and unit debug text in the replay. When viewing the replay, enter `r.debug_text = true` in the game client's developer console. For PNG snapshots, adjust `VISUAL_DEBUG_OPTS` in the driver entry point.
 
 ## Publishing
 
-A Github Action has been set up on the [main repo](https://github.com/Supalosa/supalosa-chronodivide-bot). We use npmjs's [trusted publisher](https://docs.npmjs.com/trusted-publishers#supported-cicd-providers) setup to do this.
+The [publish workflow](.github/workflows/npm-publish.yml) runs the game tests, then publishes the bot using Node 24 and npm trusted publishing. Pushes to `master` publish a commit-suffixed version under `next`. Tags matching `v*` publish under `latest`.
 
-To publish a new version of the bot, from the **root** directory (IMPORTANT), do this. (The `--workspaces` is important to update all of the subpackages)
+Run version commands from the repository root. Include both workspace flags to keep the root and package versions in sync. The following command increments the patch version.
 
 ```
 # usually will be `patch`, can be `minor`/`major` for bigger releases
 npm version patch --workspaces --include-workspace-root --no-git-tag-version
 ```
 
-To set the version to a beta version, do one of the following:
+For the first beta of a release, select the matching prerelease increment.
 
 ```
 # prepatch: 0.6.0 -> 0.6.1-beta.0
 # preminor: 0.6.0 -> 0.7.0-beta.0
 # premajor: 0.6.0 -> 1.0.0-beta.0
-npm version prepatch --preid=beta --workspaces  --include-workspace-root --no-git-tag-version
+npm version prepatch --preid=beta --workspaces --include-workspace-root --no-git-tag-version
 ```
 
-If you are already on a beta version, use the following to increment the `.0`:
+For subsequent betas, increment the prerelease number.
+
 ```
 npm version prerelease --workspaces --include-workspace-root --no-git-tag-version
 ```
 
-Once the version is set, do the following (unfortunately with npm workspaces we don't get this for free with `npm version`):
+After setting the version, refresh the lockfile, commit the package versions and push the release tag.
 
-```npm
+```sh
 npm install
-git add package{,-lock}.json packages/**/*.json
+git add package.json package-lock.json packages/*/package.json
 VERSION=$(npm pkg get version | tr -d '"')
-git commit --message ${VERSION}
-git tag v${VERSION}
-git push origin tag v${VERSION}
+git commit --message "$VERSION"
+git tag "v$VERSION"
+git push origin tag "v$VERSION"
 ```
 
+## License
+
+The project’s original software and documentation use the [MIT License](LICENSE). The Chrono Divide Game API, upstream playground material, and the driver’s game archive and maps fall outside this grant.
 
 ## Contributors
 
