@@ -2,6 +2,7 @@
   "name": "chronodivide-bot-project",
   "version": "0.6.8-beta.3",
   "private": true,
+  "license": "MIT",
   "workspaces": [
     "packages/chronodivide-bot",
     "packages/chronodivide-bot-driver"

@@ -12,7 +12,7 @@
         "build": "tsc -p .",
         "start": "node . --es-module-specifier-resolution=node"
     },
-    "license": "UNLICENSED",
+    "license": "MIT",
     "devDependencies": {
         "@chronodivide/game-api": "^0.75.0",
         "@types/node": "^14.17.32",

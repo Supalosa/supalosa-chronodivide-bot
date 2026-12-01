@@ -2,7 +2,7 @@
     "name": "@supalosa/chronodivide-bot-driver",
     "version": "0.6.8-beta.3",
     "description": "Driver for Chronodivide game agents. Allows visualising game state while running in headless mode. ",
-    "license": "UNLICENSED",
+    "license": "SEE LICENSE IN LICENSE",
     "author": "Supalosa",
     "type": "module",
     "main": "dist/index.js",
