@@ -1,3 +1,4 @@
+use bot_simulator::bots::Controller;
 use bot_simulator::*;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
@@ -227,6 +228,59 @@ fn ready_for_build(game: &GameInstance, player: PlayerId, queue: usize) -> bool 
         .unwrap()
         .status
         == QueueStatus::Ready
+}
+
+#[test]
+fn native_scripted_controller_opens_from_either_slot() {
+    for slot in 0..=1 {
+        let (mut scenario, options) = sample();
+        for rule in &mut scenario.rules {
+            let scripted_name = match rule.name.as_str() {
+                "power" => "GAPOWR",
+                "barracks" => "GAPILE",
+                _ => continue,
+            };
+            rule.name = scripted_name.into();
+            for name in &mut rule.prerequisites {
+                if name == "power" {
+                    *name = "GAPOWR".into();
+                }
+            }
+        }
+        let mut controllers = [Controller::Idle; 2];
+        controllers[slot as usize] = Controller::Supalosa;
+        let mut game = create_game(scenario, options, controllers.map(Controller::create)).unwrap();
+        for _ in 0..600 {
+            game.step().unwrap();
+            if game
+                .game_api()
+                .get_visible_units(slot, Relation::Own)
+                .any(|unit| unit.rules.name == "GAPILE")
+            {
+                break;
+            }
+        }
+        let api = game.game_api();
+        let own: Vec<_> = api
+            .get_visible_units(slot, Relation::Own)
+            .map(|unit| unit.rules.name.as_str())
+            .collect();
+        assert!(
+            own.contains(&"yard") && own.contains(&"GAPOWR") && own.contains(&"GAPILE"),
+            "{own:?}"
+        );
+        let start = api.get_player_data(slot).unwrap().start_location;
+        let power = api
+            .get_visible_units(slot, Relation::Own)
+            .find(|unit| unit.rules.name == "GAPOWR")
+            .unwrap();
+        assert_eq!(power.tile, Point::new(start.x - 3, start.y));
+        let stub: Vec<_> = api
+            .get_visible_units(1 - slot, Relation::Own)
+            .map(|unit| unit.rules.name.as_str())
+            .collect();
+        assert_eq!(stub, vec!["mcv"]);
+    }
 }
 
 #[test]

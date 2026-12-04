@@ -1,3 +1,4 @@
+pub mod bots;
 pub mod checksum;
 mod engine;
 mod map;

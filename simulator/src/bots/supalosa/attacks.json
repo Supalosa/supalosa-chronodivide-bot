@@ -1,0 +1,16 @@
+{
+  "attackCooldown": 120,
+  "unexploredBaseCooldown": 1800,
+  "compositions": [
+    {"units": [["E2", 1]], "minimumUnits": 5, "maximumUnits": 10},
+    {"units": [["E1", 1]], "minimumUnits": 5, "maximumUnits": 10},
+    {"units": [["HTNK", 5], ["HTK", 1]], "minimumUnits": 4, "maximumUnits": 20},
+    {"units": [["MTNK", 5], ["FV", 1]], "minimumUnits": 4, "maximumUnits": 20},
+    {"units": [["KIROV", 1]], "minimumUnits": 1, "maximumUnits": 3},
+    {"units": [["JUMPJET", 1]], "minimumUnits": 3, "maximumUnits": 6},
+    {"units": [["APOC", 2], ["HTNK", 1]], "minimumUnits": 3, "maximumUnits": 10},
+    {"units": [["MTNK", 2], ["MGTK", 1]], "minimumUnits": 3, "maximumUnits": 10},
+    {"units": [["V3", 2], ["HTNK", 1]], "minimumUnits": 4, "maximumUnits": 10},
+    {"units": [["SREF", 2], ["MTNK", 1]], "minimumUnits": 4, "maximumUnits": 10}
+  ]
+}

@@ -1,6 +1,9 @@
+use bot_simulator::bots::Controller;
 use bot_simulator::checksum::ChecksumState;
 use bot_simulator::trace::Trace;
-use bot_simulator::{Calibration, Scenario, Tick};
+use bot_simulator::{
+    BotRandomMode, Calibration, OfflineOptions, PlayerSpec, Scenario, Tick, create_game,
+};
 use serde::{Serialize, de::DeserializeOwned};
 use std::env;
 use std::error::Error;
@@ -12,7 +15,7 @@ use std::time::Instant;
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
-const USAGE: &str = "Commands:\n  compare <scenario.json> <trace.json> [calibration.json]\n  state <scenario.json> <trace.json> <tick> [calibration.json]\n  checksums <scenario.json> <trace.json> [calibration.json]\n  checksum-state <scenario.json> <trace.json> <tick> [calibration.json]\n  benchmark <scenario.json> <trace.json> <ticks|full> <repeats> <workers> [calibration.json]";
+const USAGE: &str = "Commands:\n  compare <scenario.json> <trace.json> [calibration.json]\n  state <scenario.json> <trace.json> <tick> [calibration.json]\n  checksums <scenario.json> <trace.json> [calibration.json]\n  checksum-state <scenario.json> <trace.json> <tick> [calibration.json]\n  benchmark <scenario.json> <trace.json> <ticks|full> <repeats> <workers> [calibration.json]\n  bot-match <scenario.json> <seed> <first-country> <first-controller> <second-country> <second-controller> [calibration.json]";
 
 fn read<T: DeserializeOwned>(path: impl AsRef<Path>) -> Result<T> {
     let path = path.as_ref();
@@ -28,6 +31,41 @@ fn output(value: &impl Serialize) -> Result<()> {
 
 fn load_calibration(path: Option<&String>) -> Result<Calibration> {
     path.map(read).transpose().map(Option::unwrap_or_default)
+}
+
+fn bot_match(args: &[String]) -> Result<()> {
+    let scenario: Scenario = read(&args[1])?;
+    let seed = args[2].parse::<u64>()?;
+    let mut options = OfflineOptions::new(
+        seed,
+        [
+            PlayerSpec {
+                name: "First".into(),
+                country: args[3].clone(),
+                spawn: 0,
+            },
+            PlayerSpec {
+                name: "Second".into(),
+                country: args[5].clone(),
+                spawn: 1,
+            },
+        ],
+    );
+    options.calibration = load_calibration(args.get(7))?;
+    options.bot_random_mode = BotRandomMode::TypeScript;
+    let controllers: [Controller; 2] = [args[4].parse()?, args[6].parse()?];
+    let mut game = create_game(scenario, options, controllers.map(Controller::create))?;
+    let start = Instant::now();
+    while !game.is_finished() {
+        game.step().map_err(|error| format!("{error:?}"))?;
+    }
+    let seconds = start.elapsed().as_secs_f64();
+    let ticks = game.get_current_tick();
+    output(&serde_json::json!({
+        "seed": seed, "ticks": ticks, "outcome": game.outcome(0), "seconds": seconds,
+        "credits": game.get_player_stats().map(|player| player.credits),
+        "ticksPerSecond": f64::from(ticks) / seconds,
+    }))
 }
 
 #[derive(Serialize)]
@@ -169,6 +207,7 @@ fn main() -> Result<()> {
             args[5].parse()?,
             load_calibration(args.get(6))?,
         ),
+        "bot-match" if (7..=8).contains(&args.len()) => bot_match(&args),
         "--help" | "help" => {
             println!("{USAGE}");
             Ok(())

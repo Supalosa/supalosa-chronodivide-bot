@@ -1,0 +1,64 @@
+{
+  "infantry-rush": {
+    "opening": [
+      [1, ["GAPOWR", "NAPOWR"]],
+      [1, ["GAPILE", "NAHAND"]],
+      [2, ["GAREFN", "NAREFN"]]
+    ],
+    "waves": [
+      {"name": "gis", "units": [["E1", 1]], "minimumUnits": 4, "maximumUnits": 6},
+      {"name": "conscripts", "units": [["E2", 1]], "minimumUnits": 4, "maximumUnits": 6}
+    ],
+    "attackCooldown": 360,
+    "initialDecayDelay": 240
+  },
+  "turtle": {
+    "opening": [
+      [1, ["GAPOWR", "NAPOWR"]],
+      [1, ["GAPILE", "NAHAND"]],
+      [1, ["GAREFN", "NAREFN"]],
+      [2, ["GAPILL", "NALASR"]],
+      [2, ["GAREFN", "NAREFN"]],
+      [1, ["GAWEAP", "NAWEAP"]],
+      [1, ["AMRADR", "GAAIRC", "NARADR"]],
+      [1, ["GATECH"]]
+    ],
+    "waves": [
+      {"name": "prism-tanks", "units": [["SREF", 2], ["MTNK", 1]], "minimumUnits": 4, "maximumUnits": 6},
+      {"name": "v3-launchers", "units": [["V3", 2], ["HTNK", 1]], "minimumUnits": 4, "maximumUnits": 6}
+    ],
+    "attackCooldown": 900,
+    "initialDecayDelay": 1800
+  },
+  "air": {
+    "opening": [
+      [1, ["GAPOWR", "NAPOWR"]],
+      [1, ["GAPILE", "NAHAND"]],
+      [2, ["GAREFN", "NAREFN"]],
+      [1, ["AMRADR", "GAAIRC", "NARADR"]],
+      [1, ["NAWEAP"]],
+      [1, ["NATECH"]]
+    ],
+    "waves": [
+      {"name": "rocketeers", "units": [["JUMPJET", 1]], "minimumUnits": 4, "maximumUnits": 6},
+      {"name": "kirovs", "units": [["ZEP", 1]], "minimumUnits": 2, "maximumUnits": 3}
+    ],
+    "attackCooldown": 720,
+    "initialDecayDelay": 1800
+  },
+  "tank-mass": {
+    "opening": [
+      [1, ["GAPOWR", "NAPOWR"]],
+      [1, ["GAPILE", "NAHAND"]],
+      [1, ["GAREFN", "NAREFN"]],
+      [1, ["GAWEAP", "NAWEAP"]],
+      [2, ["GAREFN", "NAREFN"]]
+    ],
+    "waves": [
+      {"name": "grizzlies", "units": [["MTNK", 1]], "minimumUnits": 10, "maximumUnits": 12},
+      {"name": "rhinos", "units": [["HTNK", 1]], "minimumUnits": 10, "maximumUnits": 12}
+    ],
+    "attackCooldown": 900,
+    "initialDecayDelay": 3600
+  }
+}

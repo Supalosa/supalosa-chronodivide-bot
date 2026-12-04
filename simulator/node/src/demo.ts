@@ -49,7 +49,10 @@ function powerPlants(match: RustMatch) {
 }
 
 async function main() {
-    const mapName = process.argv[2] ?? "simple-1v1-no-preview.map";
+    const args = process.argv.slice(2);
+    const useNative = args.includes("--native");
+    const mapName = args.find((arg) => arg !== "--native") ?? "simple-1v1-no-preview.map";
+    const Agent = useNative ? Bot : BuildPower;
     await cdapi.init(process.env.MIX_DIR ?? fileURLToPath(new URL("../../../packages/chronodivide-bot-driver/data/", import.meta.url)));
     const match = await createRustMatch({
         mapName,
@@ -62,8 +65,13 @@ async function main() {
         cratesAppear: false,
         superWeapons: false,
         buildOffAlly: false,
-        agents: [new BuildPower("Demo France", "French"), new BuildPower("Demo Iraq", "Arabs")],
-    }, { seed: 42, spawns: [0, 1], ticksPerUpdate: 12 });
+        agents: [new Agent("Demo France", "French"), new Agent("Demo Iraq", "Arabs")],
+    }, {
+        seed: 42,
+        spawns: [0, 1],
+        ticksPerUpdate: 12,
+        nativeControllers: useNative ? ["supalosa", "supalosa"] : undefined,
+    });
     try {
         while (match.getCurrentTick() < 600 && !match.isFinished()) {
             await match.update();

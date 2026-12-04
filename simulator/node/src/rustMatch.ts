@@ -24,6 +24,8 @@ import {
 } from "@chronodivide/game-api";
 import { readScenario } from "./reference.js";
 
+export type NativeController = "idle" | "supalosa" | "infantry-rush" | "turtle" | "air" | "tank-mass";
+
 export interface RustMatchOptions {
     seed: number;
     spawns: readonly [number, number];
@@ -31,6 +33,7 @@ export interface RustMatchOptions {
     calibrationPath?: string;
     addonPath?: string;
     ticksPerUpdate?: number;
+    nativeControllers?: readonly [NativeController | null, NativeController | null];
 }
 
 type Point = { x: number; y: number };
@@ -120,7 +123,7 @@ async function loadRules(options: CreateOfflineOpts) {
 }
 
 export async function createRustMatch(options: CreateOfflineOpts, config: RustMatchOptions): Promise<RustMatch> {
-    const { seed, spawns, scenarioPath, calibrationPath, addonPath, ticksPerUpdate = 1 } = config;
+    const { seed, spawns, scenarioPath, calibrationPath, addonPath, ticksPerUpdate = 1, nativeControllers } = config;
     if (
         options.agents.length !== 2 ||
         !options.agents.every(({ country }) => country === "French" || country === "Arabs") ||
@@ -152,8 +155,10 @@ export async function createRustMatch(options: CreateOfflineOpts, config: RustMa
             shortGame: options.shortGame,
             mcvRepacks: options.mcvRepacks,
             players: options.agents.map(({ name, country }, slot) => ({ name, country, spawn: spawns[slot] })),
+            nativeControllers,
         }));
-        return new RustMatch(addon, handle, template, options.agents, ticksPerUpdate);
+        const bots = options.agents.map((bot, slot) => nativeControllers?.[slot] ? undefined : bot);
+        return new RustMatch(addon, handle, template, bots, ticksPerUpdate);
     } catch (error) {
         if (handle) addon.close(handle);
         template.game.dispose();
@@ -175,7 +180,7 @@ export class RustMatch {
         private readonly addon: Addon,
         private readonly handle: object,
         private readonly template: RulesTemplate,
-        private readonly bots: readonly Bot[],
+        private readonly bots: readonly (Bot | undefined)[],
         private readonly ticksPerUpdate: number,
     ) {
         this.snapshot = this.request<Snapshot>({ op: "snapshot" });
@@ -197,6 +202,7 @@ export class RustMatch {
         this.gameApi = this.createView();
         this.refresh(this.snapshot);
         bots.forEach((bot, slot) => {
+            if (!bot) return;
             const name = this.names[slot];
             const player = {
                 name,
@@ -208,7 +214,7 @@ export class RustMatch {
             Object.assign(bot, { context: { game: this.gameApi, player, logger: { info() {} } } });
             bot.onGameInit(this.gameApi);
         });
-        bots.forEach((bot) => bot.onGameStart(this.gameApi));
+        bots.forEach((bot) => bot?.onGameStart(this.gameApi));
     }
 
     private request<T>(request: object): T {
@@ -400,7 +406,7 @@ export class RustMatch {
         const commands = this.commands;
         this.commands = [[], []];
         this.refresh(this.request<Snapshot>({ op: "advance", steps: this.ticksPerUpdate, commands }));
-        if (!this.isFinished()) this.bots.forEach((bot) => bot.onGameTick(this.gameApi));
+        if (!this.isFinished()) this.bots.forEach((bot) => bot?.onGameTick(this.gameApi));
     }
 
     getCurrentTick(): number {

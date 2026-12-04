@@ -2,7 +2,7 @@
 
 The Rust crate runs a deterministic, headless simulation of two-player France–Iraq land matches. A scenario supplies the map geometry and parsed INI rules. Native callers can implement the `Bot` trait or enqueue typed commands and advance the game directly.
 
-The [Node adapter](node/src/rustMatch.ts) supports TypeScript `Bot` subclasses that use the offline API methods listed here. It loads the map and rules through Chrono Divide Game API 0.80.0 and exposes player, unit, map, production, and placement queries through the bot context. It calls `onGameInit` and `onGameStart` once per bot, then calls `onGameTick` once per update while the match is running. The Rust engine advances one tick per update by default. Set `ticksPerUpdate` to batch 1–120 ticks. The adapter currently covers offline commands and these lifecycle callbacks.
+The [Node adapter](node/src/rustMatch.ts) supports TypeScript `Bot` subclasses that use the offline API methods listed here. It loads the map and rules through Chrono Divide Game API 0.80.0 and exposes player, unit, map, production, and placement queries through the bot context. For TypeScript-controlled slots, it calls `onGameInit` and `onGameStart` once, then calls `onGameTick` once per update while the match is running. The Rust engine advances one tick per update by default. Set `ticksPerUpdate` to batch 1–120 ticks. The adapter currently covers offline commands and these lifecycle callbacks.
 
 ## Run the example
 
@@ -17,6 +17,22 @@ node simulator/node/dist/demo.js
 ```
 
 The [example](node/src/demo.ts) deploys both MCVs, queues each faction's power plant, then finds legal placement tiles. It prints the tick and the two buildings placed. It uses the repository's small test map and can take a map filename as its first argument. Set `MIX_DIR` to point to a different local game-data directory.
+
+## Run the native scripted bot
+
+The Rust port of Supalosa's scripted bot handles construction, production, scouting, defence, and attacks. Pass `--native` to the demo to let it control both sides.
+
+```sh
+node simulator/node/dist/demo.js --native
+```
+
+To run a full match on an exported scenario, choose a controller for each side. The available controllers are `supalosa`, `idle`, `infantry-rush`, `turtle`, `air`, and `tank-mass`.
+
+```sh
+simulator/target/release/bot-simulator bot-match replays/parity/scenario.json 42 French supalosa Arabs supalosa
+```
+
+Rust callers can pass `Controller::Supalosa.create()` to `create_game` or instantiate `SupalosaBot::default()`. In the Node adapter, `nativeControllers` selects a native controller per slot. For example, `[null, "supalosa"]` runs the supplied TypeScript bot in the first slot and the Rust scripted bot in the second.
 
 ## Run the Rust tests
 

@@ -1,4 +1,5 @@
 //! Narrow C ABI used by the optional Node rollout adapter.
+use crate::bots::Controller;
 use crate::{
     BotRandomMode, Calibration, Command, GameInstance, OfflineOptions, OrderTarget, OrderType,
     PlayerSpec, Point, QueueUpdate, Scenario, create_game,
@@ -16,6 +17,8 @@ struct Init {
     calibration: Option<String>,
     seed: u64,
     players: [PlayerSpec; 2],
+    #[serde(default)]
+    native_controllers: [Option<String>; 2],
     starting_credits: u32,
     tick_rate: u32,
     short_game: bool,
@@ -133,7 +136,16 @@ fn open(input: &CStr) -> Result<GameInstance, String> {
         options.calibration =
             serde_json::from_reader::<_, Calibration>(load(path)?).map_err(|e| e.to_string())?;
     }
-    create_game(scenario, options, [None, None])
+    let [first, second] = config.native_controllers;
+    let controller = |name: Option<String>| -> Result<_, String> {
+        Ok(name
+            .as_deref()
+            .map(str::parse::<Controller>)
+            .transpose()?
+            .unwrap_or_default()
+            .create())
+    };
+    create_game(scenario, options, [controller(first)?, controller(second)?])
 }
 
 fn snapshot(game: &GameInstance) -> Value {
