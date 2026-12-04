@@ -36,7 +36,7 @@ Rust callers can pass `Controller::Supalosa.create()` to `create_game` or instan
 
 ## Benchmark scripted matches
 
-Build the example prerequisites above, then compile the repository's TypeScript bot into the adapter package. Both TypeScript configurations use the same bot code and the adapter's pinned Chrono Divide Game API 0.80.0.
+Build the example prerequisites above, then compile the repository's TypeScript bot into the adapter package. Every TypeScript-controlled slot uses the same bot code and the adapter's pinned Chrono Divide Game API 0.80.0.
 
 ```sh
 npm ci
@@ -44,15 +44,28 @@ npm run build:benchmark-bot --prefix simulator/node
 node simulator/node/dist/benchmarkBots.js 5
 ```
 
-The benchmark runs one match at a time on `simple-1v1-no-preview.map`, with France at spawn 0 and Iraq at spawn 1. It warms up each configuration once, then measures five paired seeds by default. Each match runs until defeat or 18,000 ticks. The timing includes bot decisions and the Node adapter's state transfers where applicable. The adapter advances 12 ticks per update to match the stock bot's decision interval. Setup, rendering, and checksum generation are outside the timed loop.
+The benchmark runs one match at a time on `simple-1v1-no-preview.map`, with France at spawn 0 and Iraq at spawn 1. It runs the mixed TypeScript–Rust matchup with each implementation taking turns as France. It warms up each configuration once, then measures five paired seeds by default. Each match runs until defeat or 18,000 ticks. The timing includes bot decisions and the Node adapter's state transfers where applicable. The adapter advances 12 ticks per update to match the stock bot's decision interval. Setup, rendering, and checksum generation are outside the timed loop.
 
 Measured on a Ryzen 7 7800X3D with Node 20.20.0 and an optimized Rust build. Throughput is total ticks divided by total measured time. The match durations include early defeats, so use ticks per second for the speed ratios.
 
-| Bots | Engine | Ticks/s | Mean match time | Speed vs. TypeScript engine |
-| --- | --- | ---: | ---: | ---: |
-| TypeScript | TypeScript | 1,807 | 2.694 s | 1.00× |
-| TypeScript | Rust via Node adapter | 3,728 | 1.211 s | 2.06× |
-| Rust | Rust | 61,230 | 0.074 s | 33.89× |
+| France bot | Iraq bot | Engine | Ticks/s | Mean match time | Speed vs. TypeScript engine |
+| --- | --- | --- | ---: | ---: | ---: |
+| TypeScript | TypeScript | TypeScript | 1,840 | 2.645 s | 1.00× |
+| TypeScript | TypeScript | Rust via Node adapter | 3,717 | 1.215 s | 2.02× |
+| TypeScript | Rust | Rust via Node adapter | 6,928 | 0.689 s | 3.77× |
+| Rust | TypeScript | Rust via Node adapter | 6,685 | 0.714 s | 3.63× |
+| Rust | Rust | Rust | 66,519 | 0.068 s | 36.15× |
+
+### Scripted bot parity
+
+The Rust and TypeScript bots can make different decisions. A separate check ran TypeScript self-play and Rust self-play on the same Rust engine with paired seeds and starts. It compared state checksums on ticks reached by both runs in each pair.
+
+| Map | Paired runs | Matching tick checksums | Same result | Same end tick |
+| --- | ---: | ---: | ---: | ---: |
+| Small 1v1, both spawn orders | 10 | 88.35% | 10/10 | 6/10 |
+| Tour of Egypt, one seed | 1 | 9.22% | 0/1 | 0/1 |
+
+Four small-map pairs matched on every tick. The first difference on Tour of Egypt came at tick 1,376. The TypeScript-bot run ended in an Iraq win, and the Rust-bot run reached the tick limit. The 100% [engine replay parity](#compare-a-replay) result covers six Tour of Egypt recordings, with the same recorded commands supplied to both engines.
 
 ## Run the Rust tests
 

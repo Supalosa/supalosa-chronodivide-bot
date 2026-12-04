@@ -15,6 +15,11 @@ const FRANCE = "French";
 const IRAQ = "Arabs";
 const SIMULATOR = fileURLToPath(new URL("../../target/release/bot-simulator", import.meta.url));
 const runSimulator = promisify(execFile);
+const adapterMatches = [
+    { mode: "typescriptInRust", nativeControllers: [null, null] },
+    { mode: "typescriptFranceRustIraq", nativeControllers: [null, "supalosa"] },
+    { mode: "rustFranceTypescriptIraq", nativeControllers: ["supalosa", null] },
+] as const;
 
 type Match = Pick<GameInstanceApi, "update" | "isFinished" | "getCurrentTick" | "getPlayerStats">;
 type Sample = { seed: number; ticks: number; seconds: number; outcome: "win" | "loss" | "draw" | "timeout" };
@@ -118,6 +123,8 @@ async function main() {
     const samples = {
         typescriptInTypescript: [] as Sample[],
         typescriptInRust: [] as Sample[],
+        typescriptFranceRustIraq: [] as Sample[],
+        rustFranceTypescriptIraq: [] as Sample[],
         rustInRust: [] as Sample[],
     };
     try {
@@ -137,15 +144,23 @@ async function main() {
             } finally {
                 game.dispose();
             }
-            const rustRandom = seededRandom(seed);
-            const adapter = await withRandom(rustRandom, () =>
-                createRustMatch(options(), { seed, spawns: [0, 1], scenarioPath, ticksPerUpdate }),
-            );
-            let bridged: Sample;
-            try {
-                bridged = await measure(adapter, seed, rustRandom);
-            } finally {
-                adapter.dispose();
+            for (const { mode, nativeControllers } of adapterMatches) {
+                const rustRandom = seededRandom(seed);
+                const adapter = await withRandom(rustRandom, () =>
+                    createRustMatch(options(), {
+                        seed,
+                        spawns: [0, 1],
+                        scenarioPath,
+                        ticksPerUpdate,
+                        nativeControllers,
+                    }),
+                );
+                try {
+                    const sample = await measure(adapter, seed, rustRandom);
+                    if (trial > 0) samples[mode].push(sample);
+                } finally {
+                    adapter.dispose();
+                }
             }
             const { stdout } = await runSimulator(
                 SIMULATOR,
@@ -156,7 +171,6 @@ async function main() {
             const native: Sample = { seed, ticks, seconds, outcome: nativeOutcome };
             if (trial > 0) {
                 samples.typescriptInTypescript.push(typescript);
-                samples.typescriptInRust.push(bridged);
                 samples.rustInRust.push(native);
             }
         }
