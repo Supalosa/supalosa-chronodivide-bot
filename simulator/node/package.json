@@ -4,7 +4,8 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "tsc -p ."
+        "build": "tsc -p .",
+        "build:benchmark-bot": "tsc -p ../../packages/chronodivide-bot/tsconfig.json --outDir dist/benchmark-bot"
     },
     "dependencies": {
         "@chronodivide/game-api": "0.80.0"
